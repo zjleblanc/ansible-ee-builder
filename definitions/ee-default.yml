@@ -65,9 +65,11 @@ ee_definitions:
         - jc
         - jmespath
         - lxml
+        - openai>=1.0.0
         - packaging
         - passlib
         - proxmoxer
+        - python-dateutil>=2.8.2
         - python-kasa
         - requests
         - scp
