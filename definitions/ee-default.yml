@@ -56,6 +56,7 @@ ee_definitions:
         - which [platform:rpm]
       python:
         - ansible-pylibssh>=0.2.0
+        - beautifulsoup4==4.15.0
         - boto3
         - botocore
         - google-api-python-client==2.196.0
