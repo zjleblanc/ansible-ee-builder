@@ -82,27 +82,27 @@ ee_definitions:
           - name: amazon.aws
             version: "9.0.0"
           - name: ansible.controller
-            version: "4.6.16"
+            version: "4.8.6"
           - name: ansible.eda
-            version: "2.10.0"
+            version: "2.13.0"
           - name: ansible.hub
-            version: "1.0.2"
+            version: "1.1.0"
           - name: ansible.netcommon
-            version: "8.1.0"
+            version: "8.6.2"
           - name: ansible.network
             version: "5.0.0"
           - name: ansible.platform
-            version: "2.5.20250702"
+            version: "2.7.20260812"
           - name: ansible.posix
-            version: "2.1.0"
+            version: "2.2.2"
           - name: ansible.receptor
-            version: "2.0.5"
+            version: "2.0.9"
           - name: ansible.scm
-            version: "3.0.0"
+            version: "3.2.1"
           - name: ansible.utils
-            version: "6.0.0"
+            version: "6.1.0"
           - name: ansible.windows
-            version: "3.2.0"
+            version: "3.8.0"
           - name: azure.azcollection
             version: "1.15.0"
           - name: chocolatey.chocolatey
@@ -120,7 +120,7 @@ ee_definitions:
           - name: community.crypto
             version: "2.21.1"
           - name: community.general
-            version: "10.4.0"
+            version: "13.3.0"
           - name: community.hashi_vault
             version: "6.2.0"
           - name: community.mysql
@@ -130,7 +130,7 @@ ee_definitions:
           - name: community.windows
             version: "3.0.1"
           - name: containers.podman
-            version: "1.11.0"
+            version: "1.20.2"
           - name: cyberark.conjur
             version: "1.2.2"
           - name: cyberark.pas
