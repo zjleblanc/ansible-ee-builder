@@ -135,6 +135,8 @@ ee_definitions:
             version: "1.2.2"
           - name: cyberark.pas
             version: "1.0.27"
+          - name: datadog.dd
+            version: "6.5.0"
           - name: hashicorp.terraform
             version: "1.2.0"
           # - name: infra.aap_utilities
