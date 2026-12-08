@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08 — Use definition basename in EE build matrix
+
+### Changed
+
+- GitHub Actions matrix jobs now key and display by definition basename (e.g. `ee-default.yml`) instead of `definitions/…`
+- Push path filters no longer rebuild on workflow or helper-script-only changes
+
 ## 2026-12-08 — Bump galaxy collections in ee-default
 
 ### ee-default

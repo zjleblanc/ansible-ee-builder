@@ -5,11 +5,6 @@ on:
     paths:
       - "definitions/**"
       - "files/**"
-      - ".github/workflows/build-ee.yml"
-      - "scripts/convert_ee_definition.py"
-      - "scripts/write_galaxy_config.py"
-      - "scripts/register_ee.py"
-      - "scripts/gh-ee-build-requirements.txt"
   workflow_dispatch:
     inputs:
       definition:
@@ -134,7 +129,7 @@ jobs:
             else
               json+=","
             fi
-            json+="{\"definition\":\"${path}\"}"
+            json+="{\"definition\":\"$(basename "${path}")\"}"
           done
           json+="]}"
 
@@ -195,11 +190,11 @@ jobs:
         id: convert
         run: |
           set -euo pipefail
-          build_dir="$(python scripts/convert_ee_definition.py "${{ matrix.definition }}" -o .ee-build --repo-root .)"
+          build_dir="$(python scripts/convert_ee_definition.py "definitions/${{ matrix.definition }}" -o .ee-build --repo-root .)"
           echo "build_dir=${build_dir}" >> "${GITHUB_OUTPUT}"
           name="$(python -c 'import json,pathlib,sys; print(json.loads(pathlib.Path(sys.argv[1]).read_text())["name"])' "${build_dir}/meta.json")"
           echo "name=${name}" >> "${GITHUB_OUTPUT}"
-          echo "Converted ${{ matrix.definition }} -> ${build_dir} (${name})"
+          echo "Converted definitions/${{ matrix.definition }} -> ${build_dir} (${name})"
 
       - name: Write Galaxy ansible.cfg
         env:
