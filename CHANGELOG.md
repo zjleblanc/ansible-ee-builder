@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-08 — Add pre-commit with secret scan and conventional commits
+
+### Added
+
+- Repository pre-commit config covering file hygiene, gitleaks, yamllint, ruff on helper scripts, GitHub workflow schema checks, and ansible-lint
+- Conventional commit message enforcement via `commit-msg` hook
+- Shared `.yamllint` companion config
+
+### Changed
+
+- Helper scripts under `scripts/` cleaned up so the new hooks pass (shebang executability, ruff/format, unused dependency)
+
 ## 2026-12-08 — Add standalone GitHub Actions EE build
 
 ### Added
