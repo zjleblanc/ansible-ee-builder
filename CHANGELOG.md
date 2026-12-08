@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-08 — Bump galaxy collections in ee-default
+
+### ee-default
+
+| Category | Action | Item | From | To |
+|----------|--------|------|------|-----|
+| Galaxy | update | `ansible.controller` | 4.8.6 | 4.8.15 |
+|  | update | `ansible.hub` | 1.1.0 | 1.1.2 |
+|  | update | `ansible.netcommon` | 8.6.2 | 8.8.0 |
+|  | update | `ansible.platform` | 2.7.20260812 | 2.7.20260930 |
+|  | update | `ansible.utils` | 6.1.0 | 6.1.1 |
+|  | update | `ansible.windows` | 3.8.0 | 3.9.2 |
+
 ## 2026-12-08 — Add ansible-lint to ee-default
 
 ### ee-default

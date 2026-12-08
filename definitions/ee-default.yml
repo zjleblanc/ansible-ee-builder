@@ -83,17 +83,17 @@ ee_definitions:
           - name: amazon.aws
             version: "9.0.0"
           - name: ansible.controller
-            version: "4.8.6"
+            version: "4.8.15"
           - name: ansible.eda
             version: "2.13.0"
           - name: ansible.hub
-            version: "1.1.0"
+            version: "1.1.2"
           - name: ansible.netcommon
-            version: "8.6.2"
+            version: "8.8.0"
           - name: ansible.network
             version: "5.0.0"
           - name: ansible.platform
-            version: "2.7.20260812"
+            version: "2.7.20260930"
           - name: ansible.posix
             version: "2.2.2"
           - name: ansible.receptor
@@ -101,9 +101,9 @@ ee_definitions:
           - name: ansible.scm
             version: "3.2.1"
           - name: ansible.utils
-            version: "6.1.0"
+            version: "6.1.1"
           - name: ansible.windows
-            version: "3.8.0"
+            version: "3.9.2"
           - name: azure.azcollection
             version: "1.15.0"
           - name: chocolatey.chocolatey
