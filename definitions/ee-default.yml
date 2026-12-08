@@ -55,6 +55,7 @@ ee_definitions:
         - systemd-devel [platform:rpm]
         - which [platform:rpm]
       python:
+        - ansible-lint
         - ansible-pylibssh>=0.2.0
         - beautifulsoup4==4.15.0
         - boto3

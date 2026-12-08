@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-08 — Add ansible-lint to ee-default
+
+### ee-default
+
+| Category | Action | Item | From | To |
+|----------|--------|------|------|-----|
+| Python | add | `ansible-lint` | | |
+
 ## 2026-12-08 — Add pre-commit with secret scan and conventional commits
 
 ### Added
