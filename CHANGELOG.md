@@ -1,0 +1,14 @@
+# Changelog
+
+## 2026-12-08 — Add standalone GitHub Actions EE build
+
+### Added
+
+- GitHub Actions workflow that converts changed `definitions/*.yml` files to ansible-builder v3, builds images, pushes to `quay.io/zleblanc/<name>`, and registers the EE via the AAP Platform Gateway API
+- Converter and helper scripts for definition conversion, Galaxy server config (required RH Automation Hub token, optional Private Automation Hub, plus galaxy.ansible.com), and Gateway EE registration
+- Secrets setup documentation for Quay, Red Hat registry, Automation Hub, optional PAH, and Gateway
+
+### Changed
+
+- Baked-in controller CLI config placeholders from `CONTROLLER_*` to `GATEWAY_*`
+- README now points at the GitHub Actions secrets doc

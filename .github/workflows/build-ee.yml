@@ -1,0 +1,292 @@
+name: Build Execution Environment
+
+on:
+  push:
+    paths:
+      - "definitions/**"
+      - "files/**"
+      - ".github/workflows/build-ee.yml"
+      - "scripts/convert_ee_definition.py"
+      - "scripts/write_galaxy_config.py"
+      - "scripts/register_ee.py"
+      - "scripts/gh-ee-build-requirements.txt"
+  workflow_dispatch:
+    inputs:
+      definition:
+        description: "Definition basename to build (e.g. ee-default.yml). Empty = all."
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-ee-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.set-matrix.outputs.matrix }}
+      has_ees: ${{ steps.set-matrix.outputs.has_ees }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Determine EE definitions to build
+        id: set-matrix
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          tooling_paths=(
+            ".github/workflows/build-ee.yml"
+            "scripts/convert_ee_definition.py"
+            "scripts/write_galaxy_config.py"
+            "scripts/register_ee.py"
+            "scripts/gh-ee-build-requirements.txt"
+          )
+
+          mapfile -t all_defs < <(find definitions -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \) | sort)
+
+          selected=()
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            input="${{ inputs.definition }}"
+            if [[ -n "${input}" ]]; then
+              path="definitions/$(basename "${input}")"
+              if [[ ! -f "${path}" ]]; then
+                echo "Definition not found: ${path}" >&2
+                exit 1
+              fi
+              selected=("${path}")
+            else
+              selected=("${all_defs[@]}")
+            fi
+          else
+            before="${{ github.event.before }}"
+            after="${{ github.sha }}"
+            if [[ -z "${before}" || "${before}" =~ ^0+$ ]]; then
+              selected=("${all_defs[@]}")
+            else
+              mapfile -t changed < <(git diff --name-only "${before}" "${after}" || true)
+              tooling_changed=false
+              for path in "${changed[@]}"; do
+                for tool in "${tooling_paths[@]}"; do
+                  if [[ "${path}" == "${tool}" ]]; then
+                    tooling_changed=true
+                    break
+                  fi
+                done
+                if [[ "${path}" == files/* ]]; then
+                  tooling_changed=true
+                fi
+              done
+
+              if [[ "${tooling_changed}" == "true" ]]; then
+                selected=("${all_defs[@]}")
+              else
+                for path in "${changed[@]}"; do
+                  if [[ "${path}" == definitions/* ]]; then
+                    case "${path}" in
+                      *.yml|*.yaml)
+                        if [[ -f "${path}" ]]; then
+                          selected+=("${path}")
+                        fi
+                        ;;
+                    esac
+                  fi
+                done
+              fi
+            fi
+          fi
+
+          # Deduplicate while preserving order
+          deduped=()
+          for path in "${selected[@]+"${selected[@]}"}"; do
+            skip=false
+            for existing in "${deduped[@]+"${deduped[@]}"}"; do
+              if [[ "${existing}" == "${path}" ]]; then
+                skip=true
+                break
+              fi
+            done
+            if [[ "${skip}" == "false" ]]; then
+              deduped+=("${path}")
+            fi
+          done
+
+          if [[ ${#deduped[@]} -eq 0 ]]; then
+            echo "No EE definitions to build"
+            echo "has_ees=false" >> "${GITHUB_OUTPUT}"
+            echo "matrix={\"include\":[]}" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+
+          json="{\"include\":["
+          first=true
+          for path in "${deduped[@]}"; do
+            if [[ "${first}" == "true" ]]; then
+              first=false
+            else
+              json+=","
+            fi
+            json+="{\"definition\":\"${path}\"}"
+          done
+          json+="]}"
+
+          echo "Building: ${deduped[*]}"
+          echo "has_ees=true" >> "${GITHUB_OUTPUT}"
+          echo "matrix=${json}" >> "${GITHUB_OUTPUT}"
+
+  build:
+    needs: detect
+    if: needs.detect.outputs.has_ees == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.detect.outputs.matrix) }}
+    env:
+      QUAY_ORG: zleblanc
+      CONTAINER_RUNTIME: docker
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install build tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r scripts/gh-ee-build-requirements.txt
+
+      - name: Require Red Hat Automation Hub token
+        env:
+          RH_AH_TOKEN: ${{ secrets.RH_AH_TOKEN }}
+        run: |
+          if [[ -z "${RH_AH_TOKEN}" ]]; then
+            echo "RH_AH_TOKEN secret is required" >&2
+            exit 1
+          fi
+
+      - name: Substitute Gateway placeholders in controller_cli.cfg
+        env:
+          GATEWAY_HOST: ${{ secrets.GATEWAY_HOST }}
+          GATEWAY_TOKEN: ${{ secrets.GATEWAY_TOKEN }}
+        run: |
+          if [[ -z "${GATEWAY_HOST}" || -z "${GATEWAY_TOKEN}" ]]; then
+            echo "GATEWAY_HOST/GATEWAY_TOKEN not set; leaving placeholders unchanged"
+            exit 0
+          fi
+          for cfg in files/*/controller_cli.cfg; do
+            [[ -f "${cfg}" ]] || continue
+            sed -i "s|GATEWAY_HOST|${GATEWAY_HOST}|g" "${cfg}"
+            sed -i "s|GATEWAY_TOKEN|${GATEWAY_TOKEN}|g" "${cfg}"
+            echo "Updated ${cfg}"
+          done
+
+      - name: Convert EE definition
+        id: convert
+        run: |
+          set -euo pipefail
+          build_dir="$(python scripts/convert_ee_definition.py "${{ matrix.definition }}" -o .ee-build --repo-root .)"
+          echo "build_dir=${build_dir}" >> "${GITHUB_OUTPUT}"
+          name="$(python -c 'import json,pathlib,sys; print(json.loads(pathlib.Path(sys.argv[1]).read_text())["name"])' "${build_dir}/meta.json")"
+          echo "name=${name}" >> "${GITHUB_OUTPUT}"
+          echo "Converted ${{ matrix.definition }} -> ${build_dir} (${name})"
+
+      - name: Write Galaxy ansible.cfg
+        env:
+          RH_AH_TOKEN: ${{ secrets.RH_AH_TOKEN }}
+          PAH_TOKEN: ${{ secrets.PAH_TOKEN }}
+          PAH_URL: ${{ secrets.PAH_URL }}
+        run: |
+          python scripts/write_galaxy_config.py \
+            -o "${{ steps.convert.outputs.build_dir }}/ansible.cfg" \
+            --ee-file "${{ steps.convert.outputs.build_dir }}/execution-environment.yml"
+
+      - name: Log in to registry.redhat.io
+        env:
+          RH_REGISTRY_USERNAME: ${{ secrets.RH_REGISTRY_USERNAME }}
+          RH_REGISTRY_PASSWORD: ${{ secrets.RH_REGISTRY_PASSWORD }}
+        run: |
+          if [[ -z "${RH_REGISTRY_USERNAME}" || -z "${RH_REGISTRY_PASSWORD}" ]]; then
+            echo "RH_REGISTRY_USERNAME and RH_REGISTRY_PASSWORD are required" >&2
+            exit 1
+          fi
+          echo "${RH_REGISTRY_PASSWORD}" | docker login registry.redhat.io \
+            -u "${RH_REGISTRY_USERNAME}" --password-stdin
+
+      - name: Log in to Quay
+        env:
+          QUAY_USERNAME: ${{ secrets.QUAY_USERNAME }}
+          QUAY_PASSWORD: ${{ secrets.QUAY_PASSWORD }}
+        run: |
+          if [[ -z "${QUAY_USERNAME}" || -z "${QUAY_PASSWORD}" ]]; then
+            echo "QUAY_USERNAME and QUAY_PASSWORD are required" >&2
+            exit 1
+          fi
+          echo "${QUAY_PASSWORD}" | docker login quay.io \
+            -u "${QUAY_USERNAME}" --password-stdin
+
+      - name: Build EE image
+        id: build
+        working-directory: ${{ steps.convert.outputs.build_dir }}
+        run: |
+          set -euo pipefail
+          name="${{ steps.convert.outputs.name }}"
+          tag="${GITHUB_SHA::7}"
+          image="quay.io/${QUAY_ORG}/${name}"
+          sha_image="${image}:${tag}"
+          latest_image="${image}:latest"
+
+          build_args=()
+          while IFS= read -r line; do
+            [[ -n "${line}" ]] || continue
+            build_args+=(--build-arg "${line}")
+          done < <(python - <<'PY'
+          import json
+          from pathlib import Path
+          meta = json.loads(Path("meta.json").read_text())
+          for key, value in (meta.get("build_args") or {}).items():
+              print(f"{key}={value}")
+          PY
+          )
+
+          ansible-builder build \
+            -f execution-environment.yml \
+            -t "${sha_image}" \
+            --container-runtime "${CONTAINER_RUNTIME}" \
+            --verbosity 2 \
+            "${build_args[@]+"${build_args[@]}"}"
+
+          docker tag "${sha_image}" "${latest_image}"
+
+          echo "sha_image=${sha_image}" >> "${GITHUB_OUTPUT}"
+          echo "latest_image=${latest_image}" >> "${GITHUB_OUTPUT}"
+          echo "tag=${tag}" >> "${GITHUB_OUTPUT}"
+
+      - name: Push EE image to Quay
+        run: |
+          docker push "${{ steps.build.outputs.sha_image }}"
+          docker push "${{ steps.build.outputs.latest_image }}"
+
+      - name: Register EE on AAP Gateway
+        env:
+          GATEWAY_HOST: ${{ secrets.GATEWAY_HOST }}
+          GATEWAY_TOKEN: ${{ secrets.GATEWAY_TOKEN }}
+        run: |
+          if [[ -z "${GATEWAY_HOST}" || -z "${GATEWAY_TOKEN}" ]]; then
+            echo "GATEWAY_HOST/GATEWAY_TOKEN not set; skipping EE registration" >&2
+            exit 1
+          fi
+          python scripts/register_ee.py \
+            --name "${{ steps.convert.outputs.name }}" \
+            --image "${{ steps.build.outputs.sha_image }}" \
+            --meta "${{ steps.convert.outputs.build_dir }}/meta.json"
