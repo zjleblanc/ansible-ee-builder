@@ -39,7 +39,9 @@ def write_config(
 
     if pah_token or pah_url:
         if not (pah_token and pah_url):
-            raise ValueError("PAH_TOKEN and PAH_URL must both be set when using private hub")
+            raise ValueError(
+                "PAH_TOKEN and PAH_URL must both be set when using private hub"
+            )
         servers.append("private_hub")
         lines.extend(
             [

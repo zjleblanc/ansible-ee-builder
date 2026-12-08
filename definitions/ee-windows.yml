@@ -14,7 +14,7 @@ ee_definitions:
       - src: files/ee-windows
         dest: configs
     build_steps:
-      prepend_final: 
+      prepend_final:
         - COPY _build/configs/krb5.conf /etc/krb5.conf
       append_final:
         - RUN /usr/bin/microdnf install -y crypto-policies-scripts

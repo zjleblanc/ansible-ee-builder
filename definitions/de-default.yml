@@ -15,7 +15,7 @@ ee_definitions:
       - src: files/default
         dest: configs
     build_steps:
-      prepend_final: 
+      prepend_final:
         - COPY _build/configs/controller_cli.cfg /etc/controller/controller_cli.cfg
     dependencies:
       python:

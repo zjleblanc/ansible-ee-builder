@@ -92,9 +92,7 @@ def upsert_ee(
     if credential_name:
         cred_id = find_credential_id(host, token, credential_name)
         if cred_id is None:
-            raise RuntimeError(
-                f"credential not found on gateway: {credential_name!r}"
-            )
+            raise RuntimeError(f"credential not found on gateway: {credential_name!r}")
         payload["credential"] = cred_id
 
     existing = find_ee(host, token, name)
@@ -119,7 +117,7 @@ def upsert_ee(
         action = "created"
 
     if not isinstance(result, dict):
-        raise RuntimeError(f"unexpected response while EE was {action}")
+        raise TypeError(f"unexpected response while EE was {action}")
     result["_action"] = action
     return result
 

@@ -22,7 +22,7 @@ def load_definition(path: Path) -> dict:
 
     key, definition = next(iter(defs.items()))
     if not isinstance(definition, dict):
-        raise ValueError(f"{path}: ee_definitions.{key} must be a mapping")
+        raise TypeError(f"{path}: ee_definitions.{key} must be a mapping")
     if "name" not in definition:
         raise ValueError(f"{path}: ee_definitions.{key} missing required 'name'")
     if "base_image" not in definition:
