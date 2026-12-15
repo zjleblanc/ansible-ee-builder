@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-14 — Bump zjleblanc.kasa to 2.1.0 in ee-default
+
+### ee-default
+
+| Category | Action | Item | From | To |
+|----------|--------|------|------|-----|
+| Galaxy | update | `zjleblanc.kasa` | 2.0.0 | 2.1.0 |
+
 ## 2026-12-14 — Bump zjleblanc.kasa in ee-default
 
 ### ee-default
